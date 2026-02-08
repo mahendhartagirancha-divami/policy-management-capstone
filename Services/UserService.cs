@@ -7,10 +7,12 @@ namespace CapstoneProject.Services
     public class UserService : IUserService
     {
         private readonly IUserRepository userRepository;
+        private readonly ILogger<UserService> logger;
 
-        public UserService(IUserRepository _userRepository)
+        public UserService(IUserRepository _userRepository, ILogger<UserService> _logger)
         {
             this.userRepository = _userRepository;
+            this.logger = _logger;
         }
 
         // Helper method to map Entity to DTO
@@ -38,6 +40,8 @@ namespace CapstoneProject.Services
 
         public async Task<UserDto> CreateUser(CreateUserDto createUserDto)
         {
+            this.logger.LogInformation("Creating user - Email: {Email}, Role: {Role}", createUserDto.Email, createUserDto.Role);
+            
             var user = new UserEntity
             {
                 Name = createUserDto.Name,
@@ -49,14 +53,23 @@ namespace CapstoneProject.Services
             };
 
             var createdUser = await this.userRepository.CreateUser(user);
+            
+            this.logger.LogInformation("User created successfully - UserId: {UserId}, Email: {Email}", 
+                createdUser.Id, createdUser.Email);
+            
             return MapToDto(createdUser);
         }
 
         public async Task<UserDto> UpdateUser(int id, UpdateUserDto updateUserDto)
         {
+            this.logger.LogInformation("Updating user - UserId: {UserId}", id);
+            
             var existingUser = await this.userRepository.GetUserById(id);
             if (existingUser == null)
+            {
+                this.logger.LogWarning("User update failed: Not found - UserId: {UserId}", id);
                 throw new KeyNotFoundException($"User with id {id} not found");
+            }
 
             existingUser.Name = updateUserDto.Name ?? existingUser.Name;
             existingUser.Email = updateUserDto.Email ?? existingUser.Email;
@@ -64,10 +77,15 @@ namespace CapstoneProject.Services
             if (updateUserDto.Password != null)
             {
                 existingUser.Password = BCrypt.Net.BCrypt.HashPassword(updateUserDto.Password);
+                this.logger.LogInformation("User password updated - UserId: {UserId}", id);
             }
             existingUser.UpdatedAt = DateTime.UtcNow;
 
             var updatedUser = await this.userRepository.UpdateUser(existingUser);
+            
+            this.logger.LogInformation("User updated successfully - UserId: {UserId}, Email: {Email}", 
+                id, updatedUser.Email);
+            
             return MapToDto(updatedUser);
         }
     }

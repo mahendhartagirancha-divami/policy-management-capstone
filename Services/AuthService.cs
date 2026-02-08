@@ -12,19 +12,24 @@ namespace CapstoneProject.Services
     {
         private readonly IUserRepository userRepository;
         private readonly IConfiguration configuration;
+        private readonly ILogger<AuthService> logger;
 
-        public AuthService(IUserRepository _userRepository, IConfiguration configuration)
+        public AuthService(IUserRepository _userRepository, IConfiguration configuration, ILogger<AuthService> _logger)
         {
             this.userRepository = _userRepository;
             this.configuration = configuration;
+            this.logger = _logger;
         }
 
         public async Task<AuthResponseDto> Register(RegisterDto registerDto)
         {
+            this.logger.LogInformation("Registration attempt for email: {Email}", registerDto.Email);
+            
             // Check if email already exists
             var existingUser = await this.userRepository.GetUserByEmail(registerDto.Email);
             if (existingUser != null)
             {
+                this.logger.LogWarning("Registration failed: Email already exists - {Email}", registerDto.Email);
                 throw new InvalidOperationException($"Email '{registerDto.Email}' is already registered.");
             }
 
@@ -40,6 +45,8 @@ namespace CapstoneProject.Services
             };
 
             var createdUser = await this.userRepository.CreateUser(user);
+
+            this.logger.LogInformation("User registered successfully: {UserId} - {Email}", createdUser.Id, createdUser.Email);
 
             // Generate JWT token
             var token = GenerateJwtToken(createdUser);
@@ -61,18 +68,24 @@ namespace CapstoneProject.Services
 
         public async Task<AuthResponseDto> Login(LoginDto loginDto)
         {
+            this.logger.LogInformation("Login attempt for email: {Email}", loginDto.Email);
+            
             // Find user by email
             var user = await this.userRepository.GetUserByEmail(loginDto.Email);
             if (user == null)
             {
+                this.logger.LogWarning("Login failed: User not found - {Email}", loginDto.Email);
                 throw new UnauthorizedAccessException("Invalid email or password.");
             }
 
             // Verify password
             if (!VerifyPassword(loginDto.Password, user.Password))
             {
+                this.logger.LogWarning("Login failed: Invalid password - {Email}", loginDto.Email);
                 throw new UnauthorizedAccessException("Invalid email or password.");
             }
+
+            this.logger.LogInformation("User logged in successfully: {UserId} - {Email}", user.Id, user.Email);
 
             // Generate JWT token
             var token = GenerateJwtToken(user);

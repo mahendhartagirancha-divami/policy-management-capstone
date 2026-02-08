@@ -6,9 +6,12 @@ namespace CapstoneProject.Services
     public class PolicyService: IPolicyService
     {
         private readonly Repositories.IPolicyRepository policyRepository;
-        public PolicyService(Repositories.IPolicyRepository _policyRepository)
+        private readonly ILogger<PolicyService> logger;
+
+        public PolicyService(Repositories.IPolicyRepository _policyRepository, ILogger<PolicyService> _logger)
         {
             this.policyRepository = _policyRepository;
+            this.logger = _logger;
         }
 
          // Helper method to map Entity to DTO
@@ -52,6 +55,9 @@ namespace CapstoneProject.Services
 
         public async Task<PolicyDto> CreatePolicy(CreatePolicyDto createPolicyDto)
         {
+            this.logger.LogInformation("Creating policy - Name: {PolicyName}, PremiumAmount: {PremiumAmount}", 
+                createPolicyDto.Name, createPolicyDto.PremiumAmount);
+            
             var policy = new PolicyEntity
             {
                 Name = createPolicyDto.Name,
@@ -65,17 +71,26 @@ namespace CapstoneProject.Services
             var isCreated = await this.policyRepository.CreatePolicy(policy);
             if (!isCreated)
             {
+                this.logger.LogError("Failed to create policy - Name: {PolicyName}", createPolicyDto.Name);
                 throw new InvalidOperationException("Failed to create policy");
             }
+            
+            this.logger.LogInformation("Policy created successfully - PolicyId: {PolicyId}, Name: {PolicyName}", 
+                policy.Id, policy.Name);
             
             return MapToDto(policy);
         }
 
         public async Task<PolicyDto> UpdatePolicy(int id, UpdatePolicyDto updatePolicyDto)
         {
+            this.logger.LogInformation("Updating policy - PolicyId: {PolicyId}", id);
+            
             var existingPolicy = await this.policyRepository.GetPolicyById(id);
             if (existingPolicy == null)
+            {
+                this.logger.LogWarning("Policy update failed: Not found - PolicyId: {PolicyId}", id);
                 throw new KeyNotFoundException($"Policy with id {id} not found");
+            }
 
             existingPolicy.Name = updatePolicyDto.Name ?? existingPolicy.Name;
             existingPolicy.Description = updatePolicyDto.Description ?? existingPolicy.Description;
@@ -83,6 +98,10 @@ namespace CapstoneProject.Services
             existingPolicy.IsActive = updatePolicyDto.IsActive;
             existingPolicy.UpdatedAt = DateTime.UtcNow;
             await this.policyRepository.UpdatePolicy(existingPolicy);
+            
+            this.logger.LogInformation("Policy updated successfully - PolicyId: {PolicyId}, Name: {PolicyName}", 
+                id, existingPolicy.Name);
+            
             return MapToDto(existingPolicy);
         }
     }

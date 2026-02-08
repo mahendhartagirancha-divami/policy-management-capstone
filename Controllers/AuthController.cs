@@ -11,11 +11,11 @@ namespace CapstoneProject.Controllers
     [Route("api/auth")]
     public class AuthController : ControllerBase
     {
-        private readonly IAuthService _authService;
+        private readonly IAuthService authService;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService _authService)
         {
-            _authService = authService;
+            this.authService = _authService;
         }
 
         // POST: api/auth/register
@@ -30,7 +30,7 @@ namespace CapstoneProject.Controllers
                 throw new ArgumentException($"Validation failed: {errors}");
             }
 
-            var result = await _authService.Register(registerDto);
+            var result = await this.authService.Register(registerDto);
             return Ok(result);
         }
 
@@ -46,7 +46,7 @@ namespace CapstoneProject.Controllers
                 throw new ArgumentException($"Validation failed: {errors}");
             }
 
-            var result = await _authService.Login(loginDto);
+            var result = await this.authService.Login(loginDto);
             return Ok(result);
         }
     }

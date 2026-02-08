@@ -9,15 +9,18 @@ namespace CapstoneProject.Services
         private readonly IPolicyEnrollmentRepository enrollmentRepository;
         private readonly IUserRepository userRepository;
         private readonly IPolicyRepository policyRepository;
+        private readonly ILogger<PolicyEnrollmentService> logger;
 
         public PolicyEnrollmentService(
             IPolicyEnrollmentRepository _enrollmentRepository,
             IUserRepository _userRepository,
-            IPolicyRepository _policyRepository)
+            IPolicyRepository _policyRepository,
+            ILogger<PolicyEnrollmentService> _logger)
         {
             this.enrollmentRepository = _enrollmentRepository;
             this.userRepository = _userRepository;
             this.policyRepository = _policyRepository;
+            this.logger = _logger;
         }
 
         public async Task<IEnumerable<PolicyEnrollmentDto>> GetAllEnrollmentsAsync()
@@ -46,15 +49,23 @@ namespace CapstoneProject.Services
 
         public async Task<PolicyEnrollmentDto> CreateEnrollmentAsync(int userId, CreatePolicyEnrollmentDto createDto)
         {
+            this.logger.LogInformation("Creating enrollment - UserId: {UserId}, PolicyId: {PolicyId}", userId, createDto.PolicyId);
+            
             // Verify user exists
             var user = await this.userRepository.GetUserById(userId);
             if (user == null)
+            {
+                this.logger.LogWarning("Enrollment creation failed: User not found - UserId: {UserId}", userId);
                 throw new InvalidOperationException($"User with ID {userId} not found.");
+            }
 
             // Verify policy exists
             var policy = await this.policyRepository.GetPolicyById(createDto.PolicyId);
             if (policy == null)
+            {
+                this.logger.LogWarning("Enrollment creation failed: Policy not found - PolicyId: {PolicyId}", createDto.PolicyId);
                 throw new InvalidOperationException($"Policy with ID {createDto.PolicyId} not found.");
+            }
 
             var enrollment = new PolicyEnrollmentEntity
             {
@@ -66,6 +77,9 @@ namespace CapstoneProject.Services
 
             var createdEnrollment = await this.enrollmentRepository.CreateEnrollmentAsync(enrollment);
             
+            this.logger.LogInformation("Enrollment created successfully - EnrollmentId: {EnrollmentId}, UserId: {UserId}, PolicyId: {PolicyId}",
+                createdEnrollment.Id, userId, createDto.PolicyId);
+            
             // Load navigation properties
             createdEnrollment = await this.enrollmentRepository.GetEnrollmentByIdAsync(createdEnrollment.Id);
             
@@ -74,14 +88,22 @@ namespace CapstoneProject.Services
 
         public async Task<PolicyEnrollmentDto?> UpdateEnrollmentStatusAsync(int id, UpdateEnrollmentStatusDto updateDto)
         {
+            this.logger.LogInformation("Updating enrollment status - EnrollmentId: {EnrollmentId}, NewStatus: {Status}", id, updateDto.Status);
+            
             var enrollment = await this.enrollmentRepository.GetEnrollmentByIdAsync(id);
             if (enrollment == null)
+            {
+                this.logger.LogWarning("Enrollment update failed: Not found - EnrollmentId: {EnrollmentId}", id);
                 throw new KeyNotFoundException($"Enrollment with ID {id} not found.");
+            }
 
             // Validate status
             var validStatuses = new[] { "Pending", "Approved", "Rejected" };
             if (!validStatuses.Contains(updateDto.Status))
+            {
+                this.logger.LogWarning("Enrollment update failed: Invalid status - EnrollmentId: {EnrollmentId}, Status: {Status}", id, updateDto.Status);
                 throw new ArgumentException($"Invalid status '{updateDto.Status}'. Valid statuses are: Pending, Approved, Rejected.");
+            }
 
             enrollment.Status = updateDto.Status;
             
@@ -92,6 +114,9 @@ namespace CapstoneProject.Services
             }
 
             var updatedEnrollment = await this.enrollmentRepository.UpdateEnrollmentAsync(enrollment);
+            
+            this.logger.LogInformation("Enrollment status updated successfully - EnrollmentId: {EnrollmentId}, Status: {Status}",
+                id, updateDto.Status);
             
             // Reload with navigation properties
             updatedEnrollment = await this.enrollmentRepository.GetEnrollmentByIdAsync(updatedEnrollment.Id);
