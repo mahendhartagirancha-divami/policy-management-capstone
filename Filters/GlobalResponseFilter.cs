@@ -18,7 +18,8 @@ public class GlobalResponseFilter : IAsyncResultFilter
                 Success = true,
                 StatusCode = statusCode,
                 Data = objectResult.Value,
-                Timestamp = DateTime.UtcNow
+                Timestamp = DateTime.UtcNow,
+                TraceId = context.HttpContext.TraceIdentifier
             };
             
             context.Result = new ObjectResult(response)
