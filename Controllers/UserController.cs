@@ -34,7 +34,7 @@ namespace CapstoneProject.Controllers
         {
             var user = await this.userService.GetUserById(id);
             if (user == null)
-                return NotFound(new { message = $"User with id {id} not found" });
+                throw new KeyNotFoundException($"User with id {id} not found");
 
             return Ok(user);
         }
@@ -46,13 +46,10 @@ namespace CapstoneProject.Controllers
         {
             if (!ModelState.IsValid)
             {
-                var errors = ModelState
-                    .Where(x => x.Value?.Errors.Count > 0)
-                    .ToDictionary(
-                        kvp => kvp.Key,
-                        kvp => kvp.Value?.Errors.Select(e => e.ErrorMessage).ToArray()
-                    );
-                return BadRequest(new { message = "Validation failed", errors });
+                var errors = string.Join("; ", ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage));
+                throw new ArgumentException($"Validation failed: {errors}");
             }
 
             var createdUser = await this.userService.CreateUser(createUserDto);
@@ -71,23 +68,20 @@ namespace CapstoneProject.Controllers
             // Check if user is either Admin or updating their own account
             if (currentUserRole != "Admin" && currentUserId != id.ToString())
             {
-                return Forbid();
+                throw new UnauthorizedAccessException("You are not authorized to update this user");
             }
 
             if (!ModelState.IsValid)
             {
-                var errors = ModelState
-                    .Where(x => x.Value?.Errors.Count > 0)
-                    .ToDictionary(
-                        kvp => kvp.Key,
-                        kvp => kvp.Value?.Errors.Select(e => e.ErrorMessage).ToArray()
-                    );
-                return BadRequest(new { message = "Validation failed", errors });
+                var errors = string.Join("; ", ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage));
+                throw new ArgumentException($"Validation failed: {errors}");
             }
 
             var updatedUser = await this.userService.UpdateUser(id, updateUserDto);
             if (updatedUser == null)
-                return NotFound(new { message = $"User with id {id} not found" });
+                throw new KeyNotFoundException($"User with id {id} not found");
 
             return Ok(updatedUser);
         }

@@ -5,6 +5,9 @@ using CapstoneProject.Services;
 namespace CapstoneProject.Controllers
 {
     [ApiController]
+    [ServiceFilter(typeof(CapstoneProject.GlobalFilters.GlobalResponseFilter))]
+    [ServiceFilter(typeof(CapstoneProject.Filters.GlobalExceptionFilter))]
+    [ServiceFilter(typeof(CapstoneProject.Filters.GlobalTimeActionFilter))]
     [Route("api/auth")]
     public class AuthController : ControllerBase
     {
@@ -21,24 +24,14 @@ namespace CapstoneProject.Controllers
         {
             if (!ModelState.IsValid)
             {
-                var errors = ModelState
-                    .Where(x => x.Value?.Errors.Count > 0)
-                    .ToDictionary(
-                        kvp => kvp.Key,
-                        kvp => kvp.Value?.Errors.Select(e => e.ErrorMessage).ToArray()
-                    );
-                return BadRequest(new { message = "Validation failed", errors });
+                var errors = string.Join("; ", ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage));
+                throw new ArgumentException($"Validation failed: {errors}");
             }
 
-            try
-            {
-                var result = await _authService.Register(registerDto);
-                return Ok(result);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            var result = await _authService.Register(registerDto);
+            return Ok(result);
         }
 
         // POST: api/auth/signin
@@ -47,24 +40,14 @@ namespace CapstoneProject.Controllers
         {
             if (!ModelState.IsValid)
             {
-                var errors = ModelState
-                    .Where(x => x.Value?.Errors.Count > 0)
-                    .ToDictionary(
-                        kvp => kvp.Key,
-                        kvp => kvp.Value?.Errors.Select(e => e.ErrorMessage).ToArray()
-                    );
-                return BadRequest(new { message = "Validation failed", errors });
+                var errors = string.Join("; ", ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage));
+                throw new ArgumentException($"Validation failed: {errors}");
             }
 
-            try
-            {
-                var result = await _authService.Login(loginDto);
-                return Ok(result);
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(new { message = ex.Message });
-            }
+            var result = await _authService.Login(loginDto);
+            return Ok(result);
         }
     }
 }

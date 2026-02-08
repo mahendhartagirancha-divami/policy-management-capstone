@@ -27,7 +27,7 @@ namespace CapstoneProject.Controllers
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
-                return Unauthorized(new { message = "Invalid user token" });
+                throw new UnauthorizedAccessException("Invalid user token");
 
             var enrollments = await this.enrollmentService.GetEnrollmentsByUserIdAsync(userId);
             return Ok(enrollments);
@@ -39,7 +39,7 @@ namespace CapstoneProject.Controllers
         {
             var enrollment = await this.enrollmentService.GetEnrollmentByIdAsync(id);
             if (enrollment == null)
-                return NotFound(new { message = $"Enrollment with ID {id} not found" });
+                throw new KeyNotFoundException($"Enrollment with ID {id} not found");
 
             return Ok(enrollment);
         }
@@ -66,10 +66,6 @@ namespace CapstoneProject.Controllers
         {
             var updateDto = new UpdateEnrollmentStatusDto { Status = "Approved" };
             var enrollment = await this.enrollmentService.UpdateEnrollmentStatusAsync(id, updateDto);
-            
-            if (enrollment == null)
-                return NotFound(new { message = $"Enrollment with ID {id} not found" });
-
             return Ok(new { message = "Enrollment approved successfully", enrollment });
         }
 
@@ -80,10 +76,6 @@ namespace CapstoneProject.Controllers
         {
             var updateDto = new UpdateEnrollmentStatusDto { Status = "Rejected" };
             var enrollment = await this.enrollmentService.UpdateEnrollmentStatusAsync(id, updateDto);
-            
-            if (enrollment == null)
-                return NotFound(new { message = $"Enrollment with ID {id} not found" });
-
             return Ok(new { message = "Enrollment rejected successfully", enrollment });
         }
 
@@ -93,7 +85,7 @@ namespace CapstoneProject.Controllers
         {
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
-                return Unauthorized(new { message = "Invalid user token" });
+                throw new UnauthorizedAccessException("Invalid user token");
 
             var createDto = new CreatePolicyEnrollmentDto { PolicyId = policyId };
 

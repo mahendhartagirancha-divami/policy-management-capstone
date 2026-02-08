@@ -17,7 +17,6 @@ public class GlobalResponseFilter : IAsyncResultFilter
             {
                 Success = true,
                 StatusCode = statusCode,
-                Message = "Request processed successfully",
                 Data = objectResult.Value,
                 Timestamp = DateTime.UtcNow
             };

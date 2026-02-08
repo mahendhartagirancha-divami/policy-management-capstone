@@ -7,6 +7,6 @@ namespace CapstoneProject.Services
         Task<IEnumerable<UserDto>> GetAllUsers();
         Task<UserDto?> GetUserById(int id);
         Task<UserDto> CreateUser(CreateUserDto createUserDto);
-        Task<UserDto?> UpdateUser(int id, UpdateUserDto updateUserDto);
+        Task<UserDto> UpdateUser(int id, UpdateUserDto updateUserDto);
     }
 }

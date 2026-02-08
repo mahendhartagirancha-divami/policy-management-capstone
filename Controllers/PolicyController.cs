@@ -30,7 +30,7 @@ namespace CapstoneProject.Controllers
         {
             var policy = await this.policyService.GetPolicyById(id);
             if(policy == null){
-                return NotFound(new { message = $"Policy with id {id} not found" });
+                throw new KeyNotFoundException($"Policy with id {id} not found");
             }
             return Ok(policy);
         }
@@ -56,13 +56,10 @@ namespace CapstoneProject.Controllers
         {
             if (!ModelState.IsValid)
             {
-                var errors = ModelState
-                    .Where(x => x.Value?.Errors.Count > 0)
-                    .ToDictionary(
-                        kvp => kvp.Key,
-                        kvp => kvp.Value?.Errors.Select(e => e.ErrorMessage).ToArray()
-                    );
-                return BadRequest(new { message = "Validation failed", errors });
+                var errors = string.Join("; ", ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage));
+                throw new ArgumentException($"Validation failed: {errors}");
             }
 
             var createdPolicy = await this.policyService.CreatePolicy(createPolicyDto);
@@ -76,18 +73,15 @@ namespace CapstoneProject.Controllers
         {
             if (!ModelState.IsValid)
             {
-                var errors = ModelState
-                    .Where(x => x.Value?.Errors.Count > 0)
-                    .ToDictionary(
-                        kvp => kvp.Key,
-                        kvp => kvp.Value?.Errors.Select(e => e.ErrorMessage).ToArray()
-                    );
-                return BadRequest(new { message = "Validation failed", errors });
+                var errors = string.Join("; ", ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage));
+                throw new ArgumentException($"Validation failed: {errors}");
             }
 
             var updatedPolicy = await this.policyService.UpdatePolicy(id, updatePolicyDto);
             if (updatedPolicy == null)
-                return NotFound(new { message = $"Policy with id {id} not found" });
+                throw new KeyNotFoundException($"Policy with id {id} not found");
 
             return Ok(updatedPolicy);
         }
@@ -99,18 +93,15 @@ namespace CapstoneProject.Controllers
         {
             if (!ModelState.IsValid)
             {
-                var errors = ModelState
-                    .Where(x => x.Value?.Errors.Count > 0)
-                    .ToDictionary(
-                        kvp => kvp.Key,
-                        kvp => kvp.Value?.Errors.Select(e => e.ErrorMessage).ToArray()
-                    );
-                return BadRequest(new { message = "Validation failed", errors });
+                var errors = string.Join("; ", ModelState.Values
+                    .SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage));
+                throw new ArgumentException($"Validation failed: {errors}");
             }
 
             var existingPolicy = await this.policyService.GetPolicyById(id);
             if (existingPolicy == null)
-                return NotFound(new { message = $"Policy with id {id} not found" });
+                throw new KeyNotFoundException($"Policy with id {id} not found");
 
             var updateDto = new UpdatePolicyDto
             {
@@ -121,7 +112,7 @@ namespace CapstoneProject.Controllers
             };
 
             var updatedPolicy = await this.policyService.UpdatePolicy(id, updateDto);
-            return Ok(new { message = $"Policy {(statusDto.IsActive ? "activated" : "deactivated")} successfully", policy = updatedPolicy });
+            return Ok(updatedPolicy);
         }
         
     }

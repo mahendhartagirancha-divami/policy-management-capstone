@@ -52,11 +52,11 @@ namespace CapstoneProject.Services
             return MapToDto(createdUser);
         }
 
-        public async Task<UserDto?> UpdateUser(int id, UpdateUserDto updateUserDto)
+        public async Task<UserDto> UpdateUser(int id, UpdateUserDto updateUserDto)
         {
             var existingUser = await this.userRepository.GetUserById(id);
             if (existingUser == null)
-                return null;
+                throw new KeyNotFoundException($"User with id {id} not found");
 
             existingUser.Name = updateUserDto.Name ?? existingUser.Name;
             existingUser.Email = updateUserDto.Email ?? existingUser.Email;

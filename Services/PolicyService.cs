@@ -65,17 +65,17 @@ namespace CapstoneProject.Services
             var isCreated = await this.policyRepository.CreatePolicy(policy);
             if (!isCreated)
             {
-                throw new Exception("Failed to create policy");
+                throw new InvalidOperationException("Failed to create policy");
             }
             
             return MapToDto(policy);
         }
 
-        public async Task<PolicyDto?> UpdatePolicy(int id, UpdatePolicyDto updatePolicyDto)
+        public async Task<PolicyDto> UpdatePolicy(int id, UpdatePolicyDto updatePolicyDto)
         {
             var existingPolicy = await this.policyRepository.GetPolicyById(id);
             if (existingPolicy == null)
-                return null;
+                throw new KeyNotFoundException($"Policy with id {id} not found");
 
             existingPolicy.Name = updatePolicyDto.Name ?? existingPolicy.Name;
             existingPolicy.Description = updatePolicyDto.Description ?? existingPolicy.Description;

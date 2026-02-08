@@ -76,7 +76,12 @@ namespace CapstoneProject.Services
         {
             var enrollment = await this.enrollmentRepository.GetEnrollmentByIdAsync(id);
             if (enrollment == null)
-                return null;
+                throw new KeyNotFoundException($"Enrollment with ID {id} not found.");
+
+            // Validate status
+            var validStatuses = new[] { "Pending", "Approved", "Rejected" };
+            if (!validStatuses.Contains(updateDto.Status))
+                throw new ArgumentException($"Invalid status '{updateDto.Status}'. Valid statuses are: Pending, Approved, Rejected.");
 
             enrollment.Status = updateDto.Status;
             
@@ -87,7 +92,11 @@ namespace CapstoneProject.Services
             }
 
             var updatedEnrollment = await this.enrollmentRepository.UpdateEnrollmentAsync(enrollment);
-            return MapToDto(updatedEnrollment);
+            
+            // Reload with navigation properties
+            updatedEnrollment = await this.enrollmentRepository.GetEnrollmentByIdAsync(updatedEnrollment.Id);
+            
+            return MapToDto(updatedEnrollment!);
         }
 
         private PolicyEnrollmentDto MapToDto(PolicyEnrollmentEntity enrollment)
