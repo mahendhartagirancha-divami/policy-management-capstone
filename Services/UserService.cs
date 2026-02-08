@@ -43,7 +43,7 @@ namespace CapstoneProject.Services
                 Name = createUserDto.Name,
                 Email = createUserDto.Email,
                 Role = createUserDto.Role,
-                Password = createUserDto.Password,
+                Password = BCrypt.Net.BCrypt.HashPassword(createUserDto.Password),
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -61,7 +61,10 @@ namespace CapstoneProject.Services
             existingUser.Name = updateUserDto.Name ?? existingUser.Name;
             existingUser.Email = updateUserDto.Email ?? existingUser.Email;
             existingUser.Role = updateUserDto.Role ?? existingUser.Role;
-            existingUser.Password = updateUserDto.Password ?? existingUser.Password;
+            if (updateUserDto.Password != null)
+            {
+                existingUser.Password = BCrypt.Net.BCrypt.HashPassword(updateUserDto.Password);
+            }
             existingUser.UpdatedAt = DateTime.UtcNow;
 
             var updatedUser = await this.userRepository.UpdateUser(existingUser);
